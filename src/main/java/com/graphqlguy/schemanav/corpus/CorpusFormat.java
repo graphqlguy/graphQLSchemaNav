@@ -15,5 +15,14 @@ public enum CorpusFormat {
     GLOSS,
 
     /** A small SDL snippet: the field definition with its description, in schema syntax. */
-    SDL
+    SDL,
+
+    /**
+     * The coordinate followed by a gloss built from the coordinate itself, with the
+     * camel case split into words: "PullRequest.baseRefName - the base ref name of a
+     * pull request". Published as `dot_plus_gloss` in the embedding model's card,
+     * where it is recommended as the format to reach for when the schema has not been
+     * parsed, because it needs nothing but the coordinate string.
+     */
+    DOT_PLUS_GLOSS
 }

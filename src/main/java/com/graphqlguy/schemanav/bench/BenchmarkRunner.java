@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -42,6 +43,7 @@ public class BenchmarkRunner {
     }
 
     public record Result(String backend, int queries, int targets, double[] recallAtK,
+                         double mrr, int p95Rank,
                          double avgTokensAt10, double avgTokensAt50,
                          List<BudgetPoint> budgetSweep) {
     }
@@ -79,6 +81,8 @@ public class BenchmarkRunner {
         double[] budgetTokensSums = new double[budgets.size()];
         double[] budgetHitsSums = new double[budgets.size()];
         int totalTargets = 0;
+        double reciprocalRankSum = 0;
+        List<Integer> firstHitRanks = new ArrayList<>();
 
         for (LabelledQuery query : queries) {
             List<SearchHit> hits = backend.search(query.question(), RETRIEVAL_DEPTH);
@@ -90,6 +94,19 @@ public class BenchmarkRunner {
                 int k = REPORTED_K[ki];
                 recallSums[ki] += foundFraction(hits, expected, k, Integer.MAX_VALUE);
             }
+            // MRR and the rank distribution both read the first correct hit. A query
+            // whose answer never appears is scored as if it sat just past the window,
+            // which is the honest way to keep a miss out of the mean without ignoring it.
+            int firstHit = 0;
+            for (int i = 0; i < hits.size(); i++) {
+                if (expected.contains(hits.get(i).coordinate())) {
+                    firstHit = i + 1;
+                    break;
+                }
+            }
+            reciprocalRankSum += firstHit == 0 ? 0.0 : 1.0 / firstHit;
+            firstHitRanks.add(firstHit == 0 ? RETRIEVAL_DEPTH + 1 : firstHit);
+
             tokensAt10Sum += tokensOfTop(hits, 10);
             tokensAt50Sum += tokensOfTop(hits, 50);
 
@@ -115,12 +132,19 @@ public class BenchmarkRunner {
         for (int ki = 0; ki < REPORTED_K.length; ki++) {
             recallAtK[ki] = recallSums[ki] / n;
         }
+        List<Integer> sortedRanks = new ArrayList<>(firstHitRanks);
+        Collections.sort(sortedRanks);
+        int p95Index = Math.min(sortedRanks.size() - 1,
+                (int) Math.ceil(0.95 * sortedRanks.size()) - 1);
+        int p95Rank = sortedRanks.isEmpty() ? 0 : sortedRanks.get(Math.max(0, p95Index));
+
         List<BudgetPoint> sweep = new ArrayList<>();
         for (int bi = 0; bi < budgets.size(); bi++) {
             sweep.add(new BudgetPoint(budgets.get(bi), budgetRecallSums[bi] / n,
                     budgetTokensSums[bi] / n, budgetHitsSums[bi] / n));
         }
         return new Result(backend.name(), n, totalTargets, recallAtK,
+                reciprocalRankSum / n, p95Rank,
                 tokensAt10Sum / n, tokensAt50Sum / n, sweep);
     }
 
@@ -150,11 +174,14 @@ public class BenchmarkRunner {
                 recall@10        : %.3f
                 recall@20        : %.3f
                 recall@50        : %.3f
+                MRR              : %.3f
+                P95 rank         : %d
                 tokens@10        : %.0f
                 tokens@50        : %.0f
                 """.formatted(r.backend(), r.queries(), r.targets(),
                 r.recallAtK()[0], r.recallAtK()[1], r.recallAtK()[2],
                 r.recallAtK()[3], r.recallAtK()[4],
+                r.mrr(), r.p95Rank(),
                 r.avgTokensAt10(), r.avgTokensAt50()));
         out.append("\ncontext-budget sweep (recall achievable within B tokens of results):\n");
         out.append("  budget   recall   tokens used   hits read\n");

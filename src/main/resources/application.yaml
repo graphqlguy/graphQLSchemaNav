@@ -19,8 +19,10 @@ schemanav:
     # Try: schemas/github.graphqls after running scripts/fetch-github-schema.sh
     source: schemas/moviedb.graphqls
   corpus:
-    # RAW | GLOSS | SDL, see CorpusFormat for what each means.
-    format: GLOSS
+    # RAW | GLOSS | SDL | DOT_PLUS_GLOSS, see CorpusFormat for what each means.
+    # DOT_PLUS_GLOSS is the default because it measured best on every axis that
+    # matters here: recall, MRR, worst-case rank, and tokens read per query.
+    format: DOT_PLUS_GLOSS
   retrieval:
     # bm25 (no external process) | embedding (needs Ollama running)
     backend: bm25

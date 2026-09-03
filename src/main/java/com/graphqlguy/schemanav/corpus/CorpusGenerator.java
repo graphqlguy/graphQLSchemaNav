@@ -49,6 +49,19 @@ public class CorpusGenerator {
         return entries;
     }
 
+    /**
+     * Splits a camel case identifier into lowercase words: baseRefName becomes
+     * "base ref name". This is the whole of what DOT_PLUS_GLOSS needs, which is why
+     * the published card calls the format string-only: it never touches the schema.
+     */
+    private String humanize(String identifier) {
+        return identifier
+                .replaceAll("([a-z0-9])([A-Z])", "$1 $2")
+                .replaceAll("([A-Z]+)([A-Z][a-z])", "$1 $2")
+                .replace('_', ' ')
+                .toLowerCase();
+    }
+
     private String render(GraphQLFieldsContainer owner, GraphQLFieldDefinition field,
                           String coordinate, CorpusFormat format) {
         String returnType = GraphQLTypeUtil.simplePrint(field.getType());
@@ -64,6 +77,8 @@ public class CorpusGenerator {
                 }
                 yield gloss.toString();
             }
+            case DOT_PLUS_GLOSS -> coordinate + " - the " + humanize(field.getName())
+                    + " of a " + humanize(owner.getName());
             case SDL -> {
                 StringBuilder sdl = new StringBuilder();
                 if (!description.isEmpty()) {
