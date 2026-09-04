@@ -55,6 +55,47 @@ public class AgentRunner {
         this.properties = properties;
     }
 
+    private static final String INLINE_SYSTEM = """
+            You are an assistant working against the GraphQL schema below. Every type and
+            field you may use is listed there; never invent a name that does not appear in it.
+            Write ONE GraphQL operation, selecting only the fields the task needs, and check
+            it with executeGraphql. If validation fails, fix the operation against the schema
+            below and check again. When the operation validates, answer with the final
+            operation and one short paragraph explaining how it satisfies the request.
+
+            The schema, one line per field:
+            """;
+
+    /**
+     * The control run: the whole corpus goes in the system message and the only tool is
+     * executeGraphql. Everything else is held constant, so the two receipts differ in
+     * where the schema knowledge came from and nothing else.
+     */
+    public void runInline(String task, ExecuteOnlyTools tools, TokenLedger ledger,
+                          String corpusText, long fullSchemaTokens) {
+        ToolCallingChatOptions options = OllamaChatOptions.builder()
+                .model(modelName)
+                .toolCallbacks(ToolCallbacks.from(tools))
+                .build();
+        List<Message> conversation = new ArrayList<>(List.of(
+                new SystemMessage(INLINE_SYSTEM + corpusText), new UserMessage(task)));
+        String finalAnswer = loop(conversation, options, ledger);
+
+        System.out.println();
+        System.out.println("answer:");
+        System.out.println(finalAnswer);
+        System.out.println();
+        System.out.println("context receipt (what this run cost):");
+        System.out.printf("  mode                : inlined schema, executeGraphql only%n");
+        System.out.printf("  model calls         : %d%n", ledger.modelCalls());
+        System.out.printf("  prompt tokens       : %,d (provider-reported; the conversation,"
+                + " including the inlined schema, is resent on each call)%n", ledger.promptTokens());
+        System.out.printf("  completion tokens   : %,d (provider-reported model output)%n",
+                ledger.completionTokens());
+        System.out.printf("  schema in prompt    : %,d tokens (counted here, with one encoding throughout; carried in"
+                + " EVERY one of the %d calls)%n", fullSchemaTokens, ledger.modelCalls());
+    }
+
     public void run(String task, AgentTools tools, TokenLedger ledger, long fullSchemaTokens) {
         // In Spring AI 2.0 a bare ChatModel.call never executes tools itself (execution
         // moved to the ChatClient's ToolCallingAdvisor), so passing callbacks here only
@@ -68,6 +109,26 @@ public class AgentRunner {
         List<Message> conversation = new ArrayList<>(List.of(
                 new SystemMessage(SYSTEM), new UserMessage(task)));
 
+        String finalAnswer = loop(conversation, options, ledger);
+
+        System.out.println();        System.out.println("answer:");
+        System.out.println(finalAnswer);
+        System.out.println();
+        System.out.println("context receipt (what this run cost):");
+        System.out.printf("  model calls         : %d%n", ledger.modelCalls());
+        System.out.printf("  prompt tokens       : %,d (provider-reported; the conversation,"
+                + " including every tool result, is resent on each call)%n", ledger.promptTokens());
+        System.out.printf("  completion tokens   : %,d (provider-reported model output)%n",
+                ledger.completionTokens());
+        System.out.printf("  tool payload tokens : %,d (counted here, with one encoding throughout;"
+                + " what the three tools"
+                + " injected into the conversation)%n", ledger.toolPayloadTokens());
+        System.out.printf("  for contrast        : handing the model the whole schema instead"
+                + " would put %,d tokens into EVERY call%n", fullSchemaTokens);
+    }
+
+    private String loop(List<Message> conversation, ToolCallingChatOptions options,
+                        TokenLedger ledger) {
         String finalAnswer = "(the step limit was reached before a final answer)";
         for (int step = 1; step <= properties.getAgent().getMaxSteps(); step++) {
             Prompt prompt = new Prompt(conversation, options);
@@ -89,21 +150,7 @@ public class AgentRunner {
                 break;
             }
         }
-
-        System.out.println();
-        System.out.println("answer:");
-        System.out.println(finalAnswer);
-        System.out.println();
-        System.out.println("context receipt (what this run cost):");
-        System.out.printf("  model calls         : %d%n", ledger.modelCalls());
-        System.out.printf("  prompt tokens       : %,d (provider-reported; the conversation,"
-                + " including every tool result, is resent on each call)%n", ledger.promptTokens());
-        System.out.printf("  completion tokens   : %,d (provider-reported model output)%n",
-                ledger.completionTokens());
-        System.out.printf("  tool payload tokens : %,d (fixed yardstick; what the three tools"
-                + " injected into the conversation)%n", ledger.toolPayloadTokens());
-        System.out.printf("  for contrast        : handing the model the whole schema instead"
-                + " would put %,d tokens into EVERY call%n", fullSchemaTokens);
+        return finalAnswer;
     }
 
     private long tokenCount(ChatResponse response, boolean prompt) {

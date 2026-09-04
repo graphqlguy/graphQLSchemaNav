@@ -10,7 +10,7 @@ package com.graphqlguy.schemanav.agent;
  *   is sent again on every call; that resending is exactly why context size matters.
  *
  * - tool payload tokens are what the tool results injected into that conversation,
- *   measured with the project's fixed yardstick. This is the part schema navigation
+ *   counted with the project's one encoding. This is the part schema navigation
  *   controls: a smaller, better-targeted payload shrinks every subsequent prompt.
  */
 public class TokenLedger {

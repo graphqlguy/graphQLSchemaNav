@@ -2,6 +2,7 @@ package com.graphqlguy.schemanav;
 
 import com.graphqlguy.schemanav.agent.AgentRunner;
 import com.graphqlguy.schemanav.agent.AgentTools;
+import com.graphqlguy.schemanav.agent.ExecuteOnlyTools;
 import com.graphqlguy.schemanav.agent.TokenLedger;
 import com.graphqlguy.schemanav.bench.BenchmarkRunner;
 import com.graphqlguy.schemanav.bench.LabelledQuery;
@@ -159,8 +160,26 @@ public class SchemaNavApplication {
                     AgentTools tools = new AgentTools(schema, backend, tokenMeter, ledger, properties);
                     String chatModelName = environment.getProperty(
                             "spring.ai.ollama.chat.model", "qwen3:8b");
-                    new AgentRunner(chatModel, chatModelName, properties)
-                            .run(task, tools, ledger, fullSchemaTokens);
+                    AgentRunner runner = new AgentRunner(chatModel, chatModelName, properties);
+                    if (properties.getAgent().isInline()) {
+                        // The control run: hand over the whole corpus and take the search
+                        // tools away, so the only variable left is where the schema came from.
+                        // Print the whole schema, not a corpus rendering of it. Both corpus
+                        // formats describe output fields only: CorpusGenerator walks object
+                        // and interface types, so input object types never appear. A model
+                        // handed that cannot fill an argument of type MovieFilter, because it
+                        // has never seen MovieFilter's fields, and it invents them instead.
+                        // "Handing the model the whole schema" has to mean the schema.
+                        String corpusText = new graphql.schema.idl.SchemaPrinter(
+                                graphql.schema.idl.SchemaPrinter.Options.defaultOptions()
+                                        .includeDirectives(false))
+                                .print(schema);
+                        long inlineTokens = tokenMeter.count(corpusText);
+                        runner.runInline(task, new ExecuteOnlyTools(tools), ledger,
+                                corpusText, inlineTokens);
+                    } else {
+                        runner.run(task, tools, ledger, fullSchemaTokens);
+                    }
                 }
                 default -> System.out.println("Unknown command: " + command);
             }

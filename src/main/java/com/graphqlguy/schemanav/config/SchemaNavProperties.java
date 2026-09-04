@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * Every pluggable choice in the instrument lives here, so an experiment is a
  * one-line change in application.yaml (or a --schemanav.* flag on the command line):
- * which schema, which corpus format, which retrieval backend, which tokenizer yardstick.
+ * which schema, which corpus format, which retrieval backend, which tokenizer.
  */
 @ConfigurationProperties(prefix = "schemanav")
 public class SchemaNavProperties {
@@ -58,7 +58,7 @@ public class SchemaNavProperties {
         /**
          * Instruction-tuned embedding models embed questions and corpus text differently.
          * These prefixes reproduce sentence-transformers' prompt_name="query" and
-         * prompt_name="document": each is prepended verbatim before embedding. The
+         * prompt_name="document": each is prepended unchanged before embedding. The
          * defaults are the fine-tuned GraphQL model's own configuration (documents get
          * no prefix). An index built with the wrong prompt silently underperforms.
          */
@@ -79,9 +79,9 @@ public class SchemaNavProperties {
 
     public static class Tokens {
         /**
-         * The fixed tokenizer yardstick. Token counts differ per model family, so the
+         * The one encoding every count uses. Token counts differ per model family, so the
          * instrument pins one encoding and uses it consistently; comparisons need a
-         * consistent ruler, not an absolute one.
+         * consistent basis for comparison, not an absolute cost.
          */
         private String encoding = "O200K_BASE";
         public String getEncoding() { return encoding; }
@@ -93,6 +93,16 @@ public class SchemaNavProperties {
         private int maxSteps = 8;
         public int getMaxSteps() { return maxSteps; }
         public void setMaxSteps(int maxSteps) { this.maxSteps = maxSteps; }
+
+        /**
+         * When true, the whole corpus goes into the system message and the agent gets
+         * only executeGraphql. This is the control run the navigating agent is measured
+         * against, and it is the honest way to answer "would inlining have been cheaper?"
+         * on a given schema.
+         */
+        private boolean inline = false;
+        public boolean isInline() { return inline; }
+        public void setInline(boolean inline) { this.inline = inline; }
     }
 
     public static class Execute {

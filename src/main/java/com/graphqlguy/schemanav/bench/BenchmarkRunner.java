@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
  *   results, averaged over questions. This mirrors the AI Working Group evaluation
  *   suite's definition (fraction of targets in top-K, macro-averaged).
  * - tokens@k: what reading the top k snippets costs, measured with the fixed
- *   yardstick. The price paid for the recall.
+ *   encoding. The price paid for the recall.
  * - The context-budget sweep: instead of "top k results", the agent gets "as many
  *   results as fit in B tokens". Small budgets on any schema reproduce the pressure
  *   a huge schema puts on a normal context window: big schema, small brain, as a

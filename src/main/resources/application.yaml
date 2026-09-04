@@ -30,7 +30,7 @@ schemanav:
     # Above zero, search returns only the hits that fit in this many tokens.
     context-budget-tokens: 0
   tokens:
-    # The fixed yardstick every token count in this project uses.
+    # The one encoding every token count in this project uses, so the comparisons stay consistent.
     encoding: O200K_BASE
   bench:
     file: benchmarks/moviedb-sample.tsv

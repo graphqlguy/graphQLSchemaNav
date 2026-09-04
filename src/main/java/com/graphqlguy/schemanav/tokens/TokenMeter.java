@@ -7,7 +7,7 @@ import com.knuddels.jtokkit.api.EncodingType;
 import org.springframework.stereotype.Component;
 
 /**
- * The single token yardstick for the whole instrument.
+ * The one token count the whole instrument uses.
  *
  * A "token" is tokenizer-specific: OpenAI, Anthropic, and Qwen models each slice text
  * differently, so there is no universal count. The instrument therefore pins ONE encoding
