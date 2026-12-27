@@ -26,7 +26,7 @@ schemanav:
     backend: bm25
     top-k: 10
   tokens:
-    # The fixed yardstick every token count in this project uses.
+    # The one encoding every token count in this project uses, so the comparisons stay consistent.
     encoding: O200K_BASE
   bench:
     file: benchmarks/moviedb-sample.tsv
