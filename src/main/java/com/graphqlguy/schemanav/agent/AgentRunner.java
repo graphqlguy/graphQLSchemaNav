@@ -63,13 +63,13 @@ public class AgentRunner {
             below and check again. When the operation validates, answer with the final
             operation and one short paragraph explaining how it satisfies the request.
 
-            The schema, one line per field:
+            The schema, in SDL:
             """;
 
     /**
-     * The control run: the whole corpus goes in the system message and the only tool is
-     * executeGraphql. Everything else is held constant, so the two receipts differ in
-     * where the schema knowledge came from and nothing else.
+     * The control run: the whole schema, printed as SDL, goes in the system message and
+     * the only tool is executeGraphql. Everything else is held constant, so the two
+     * receipts differ in where the schema knowledge came from and nothing else.
      */
     public void runInline(String task, ExecuteOnlyTools tools, TokenLedger ledger,
                           String corpusText, long fullSchemaTokens) {
@@ -123,7 +123,7 @@ public class AgentRunner {
         System.out.printf("  tool payload tokens : %,d (counted here, with one encoding throughout;"
                 + " what the three tools"
                 + " injected into the conversation)%n", ledger.toolPayloadTokens());
-        System.out.printf("  for contrast        : handing the model the whole schema instead"
+        System.out.printf("  for contrast        : handing the model the whole corpus instead"
                 + " would put %,d tokens into EVERY call%n", fullSchemaTokens);
     }
 

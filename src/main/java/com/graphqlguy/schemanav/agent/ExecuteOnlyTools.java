@@ -7,7 +7,7 @@ import org.springframework.ai.tool.annotation.ToolParam;
  * The tool surface for the inlined comparison run: execution and nothing else.
  *
  * The navigating agent gets searchSchema, introspectType and executeGraphql. The
- * inlined agent is handed the whole corpus in its system message instead, so it has
+ * inlined agent is handed the whole schema in its system message instead, so it has
  * no reason to search or introspect, and advertising those tools would let it spend
  * calls on them anyway. Exposing one method keeps the two runs comparable: same
  * model, same task, same loop, and the only difference is where the schema knowledge
