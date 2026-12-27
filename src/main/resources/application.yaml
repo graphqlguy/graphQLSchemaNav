@@ -5,8 +5,9 @@ spring:
     ollama:
       base-url: http://localhost:11434
       embedding:
-        # The GraphQL-tuned fine-tune once created locally, see README:
-        #   ollama create qwen3-graphql-embedder -f Modelfile
+        # The GraphQL-tuned fine-tune, pulled from Hugging Face and given this name:
+        #   ollama pull hf.co/xthor/Qwen3-Embedding-0.6B-GraphQL:Q8_0
+        #   ollama cp hf.co/xthor/Qwen3-Embedding-0.6B-GraphQL:Q8_0 qwen3-graphql-embedder
         # Swap freely: any embedding model Ollama serves works here.
         model: qwen3-graphql-embedder
       chat:
