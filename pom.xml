@@ -68,7 +68,7 @@
 			<artifactId>lucene-queryparser</artifactId>
 			<version>${lucene.version}</version>
 		</dependency>
-		<!-- The token yardstick -->
+		<!-- The tokenizer behind every token count -->
 		<dependency>
 			<groupId>com.knuddels</groupId>
 			<artifactId>jtokkit</artifactId>
