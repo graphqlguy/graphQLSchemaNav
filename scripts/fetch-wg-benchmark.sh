@@ -4,16 +4,19 @@
 # natural-language, 100 keyword variants), then converts the queries into this
 # project's TSV format.
 #
-# The data lives in the still-open PR #140 branch of graphql/ai-wg
-# (benchmark/evaluation). It is fetched on demand instead of being committed
-# here, and the pinned schema snapshot is used instead of a current GitHub SDL
-# because the labels refer to it.
+# The data reached graphql/ai-wg (benchmark/evaluation) with PR #140, merged on
+# 2026-09-24. The script downloads it from that merge commit, so a run always gets
+# the files the course measured, even after main changes. It is fetched on
+# demand instead of being committed here, and the pinned schema snapshot is used
+# instead of a current GitHub SDL because the labels refer to it.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 mkdir -p schemas benchmarks .wg-cache/queries
 
-BASE="https://raw.githubusercontent.com/graphql/ai-wg/pse/adds-semantic-search-evaulation-bench/benchmark/evaluation/src"
+# The merge commit of graphql/ai-wg PR #140.
+COMMIT="b0768c7984ebcbd87cd5b09df0e096bc6e6737a3"
+BASE="https://raw.githubusercontent.com/graphql/ai-wg/$COMMIT/benchmark/evaluation/src"
 
 echo "Fetching the pinned GitHub schema snapshot..."
 curl -fsSL "$BASE/schemas/github/schema.graphql" -o schemas/github-wg.graphqls
@@ -49,7 +52,7 @@ for f in sorted(pathlib.Path('.wg-cache/queries').glob('gh-ext-*.yaml')):
         out.append(question + '\t' + ','.join(plain))
 
 header = ("# GitHub-schema slice of the AI Working Group evaluation benchmark\n"
-          "# (graphql/ai-wg PR #140 branch). Targets are the plain Type.field\n"
+          "# (graphql/ai-wg PR #140, merge commit b0768c7). Targets are the plain Type.field\n"
           "# entries of each query's mustInclude list; argument coordinates and\n"
           "# bare type names are dropped because the index has no entries for them.\n")
 pathlib.Path('benchmarks/github-wg.tsv').write_text(header + '\n'.join(out) + '\n')
