@@ -9,3 +9,6 @@ schemas/github-wg.graphqls
 benchmarks/github-wg.tsv
 .wg-cache/
 .embcache/
+
+# The JetBrains AI Assistant's settings
+.ai/
