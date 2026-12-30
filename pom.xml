@@ -85,7 +85,36 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<!-- Netty loads a native library when the Ollama client starts, and
+					     the JVM prints a restricted-method warning unless native access is
+					     granted. The warning goes to the console before any logger exists,
+					     so the flag is passed to the JVM that spring-boot:run starts. -->
+					<jvmArguments>--enable-native-access=ALL-UNNAMED</jvmArguments>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>
+	<profiles>
+		<!-- reactor-netty already ships Netty's native macOS DNS resolver, but only the
+		     Intel build (osx-x86_64), which cannot load on Apple silicon: Netty then logs
+		     an ERROR at startup and falls back to the JDK resolver. This profile adds the
+		     matching aarch64 binary, and it activates only on an Apple-silicon Mac, so
+		     Intel Macs, Linux and Windows resolve exactly what they resolved before.
+		     The version comes from Spring Boot's Netty BOM. -->
+		<profile>
+			<id>macos-apple-silicon</id>
+			<activation>
+				<os><family>mac</family><arch>aarch64</arch></os>
+			</activation>
+			<dependencies>
+				<dependency>
+					<groupId>io.netty</groupId>
+					<artifactId>netty-resolver-dns-native-macos</artifactId>
+					<classifier>osx-aarch_64</classifier>
+					<scope>runtime</scope>
+				</dependency>
+			</dependencies>
+		</profile>
+	</profiles>
 </project>
